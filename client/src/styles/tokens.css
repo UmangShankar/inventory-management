@@ -1,0 +1,101 @@
+/*
+ * Catalyst Components — Design Tokens
+ *
+ * Single source of truth for color, spacing, radius, shadow, typography, and
+ * layout dimensions. Imported once from main.js so every .vue file (scoped or
+ * global) can reference these custom properties.
+ *
+ * Style: Notion/Asana-inspired. Off-white app background, slate text scale
+ * preserved from the original palette, single violet accent for active nav
+ * state. No emojis (per repo CLAUDE.md).
+ */
+
+:root {
+  /* ---------- Surface ---------- */
+  --color-bg-app:        #fafafa;   /* page background */
+  --color-bg-sidebar:    #fbfbfa;   /* sidebar background */
+  --color-bg-surface:    #ffffff;   /* cards, modals, topbar */
+  --color-bg-subtle:     #f4f4f3;   /* hover row, inactive pill, code blocks */
+  --color-bg-elevated:   #ffffff;   /* dropdowns, popovers */
+
+  /* ---------- Border ---------- */
+  --color-border:        #e7e5e4;
+  --color-border-strong: #d4d4d3;
+  --color-border-focus:  #6366f1;
+
+  /* ---------- Text (slate scale, preserved from original palette) ---------- */
+  --color-text-primary:   #0f172a;
+  --color-text-secondary: #475569;
+  --color-text-muted:     #64748b;
+  --color-text-inverse:   #ffffff;
+
+  /* ---------- Accent (Asana-ish violet, single accent) ---------- */
+  --color-accent-bg:       #ede9fe;  /* violet-100 — active nav background */
+  --color-accent-bg-hover: #f5f3ff;  /* violet-50  — hover background */
+  --color-accent-fg:       #5b21b6;  /* violet-800 — active text/icon */
+  --color-accent-fg-hover: #6d28d9;  /* violet-700 */
+  --color-accent-solid:    #7c3aed;  /* violet-600 — focus ring, brand glyph */
+  --color-accent-solid-2:  #a78bfa;  /* violet-400 — gradient stop */
+
+  /* ---------- Semantic (preserves existing badge palette) ---------- */
+  --color-success-bg: #d1fae5; --color-success-fg: #065f46;
+  --color-warning-bg: #fed7aa; --color-warning-fg: #92400e;
+  --color-danger-bg:  #fecaca; --color-danger-fg:  #991b1b;
+  --color-info-bg:    #dbeafe; --color-info-fg:    #1e40af;
+
+  /* ---------- Spacing (0.25rem base) ---------- */
+  --space-0:  0;
+  --space-1:  0.25rem;
+  --space-2:  0.5rem;
+  --space-3:  0.75rem;
+  --space-4:  1rem;
+  --space-5:  1.25rem;
+  --space-6:  1.5rem;
+  --space-8:  2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+
+  /* ---------- Radius (bumped for Notion/Asana feel) ---------- */
+  --radius-sm:   6px;    /* small controls (chips, tight inputs) */
+  --radius-md:   10px;   /* buttons, inputs, nav items */
+  --radius-lg:   14px;   /* cards (was 10px in original palette) */
+  --radius-xl:   18px;   /* modals, hero cards */
+  --radius-pill: 999px;
+
+  /* ---------- Shadow (soft, layered) ---------- */
+  --shadow-xs:    0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-sm:    0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-md:    0 4px 12px rgba(15, 23, 42, 0.08);
+  --shadow-lg:    0 10px 25px rgba(15, 23, 42, 0.10);
+  --shadow-focus: 0 0 0 3px rgba(124, 58, 237, 0.18);
+
+  /* ---------- Typography ---------- */
+  --font-sans:      'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono:      ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+  --font-size-xs:   0.75rem;   /* 12px */
+  --font-size-sm:   0.813rem;  /* 13px */
+  --font-size-base: 0.875rem;  /* 14px */
+  --font-size-md:   0.938rem;  /* 15px */
+  --font-size-lg:   1.125rem;  /* 18px — page titles in topbar */
+  --font-size-xl:   1.375rem;  /* 22px */
+  --font-size-2xl:  1.875rem;  /* 30px — section titles */
+  --font-size-3xl:  2.25rem;   /* 36px — KPI values */
+
+  /* ---------- Layout dimensions ---------- */
+  --sidebar-w-expanded: 240px;
+  --sidebar-w-rail:     64px;
+  --topbar-h:           56px;
+  --content-max:        1600px;
+
+  /* ---------- Transitions ---------- */
+  --transition-fast: 120ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-base: 200ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-slow: 280ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* ---------- Z-index stack ---------- */
+  --z-sidebar:  900;
+  --z-topbar:   800;
+  --z-backdrop: 950;
+  --z-drawer:   960;
+  --z-modal:    1000;
+}

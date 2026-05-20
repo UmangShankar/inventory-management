@@ -1,48 +1,46 @@
 <template>
-  <div class="app">
-    <header class="top-nav">
-      <div class="nav-container">
-        <div class="logo">
-          <h1>{{ t('nav.companyName') }}</h1>
-          <span class="subtitle">{{ t('nav.subtitle') }}</span>
-        </div>
-        <nav class="nav-tabs">
-          <router-link to="/" :class="{ active: $route.path === '/' }">
-            {{ t('nav.overview') }}
-          </router-link>
-          <router-link to="/inventory" :class="{ active: $route.path === '/inventory' }">
-            {{ t('nav.inventory') }}
-          </router-link>
-          <router-link to="/orders" :class="{ active: $route.path === '/orders' }">
-            {{ t('nav.orders') }}
-          </router-link>
-          <router-link to="/spending" :class="{ active: $route.path === '/spending' }">
-            {{ t('nav.finance') }}
-          </router-link>
-          <router-link to="/demand" :class="{ active: $route.path === '/demand' }">
-            {{ t('nav.demandForecast') }}
-          </router-link>
-          <router-link to="/reports" :class="{ active: $route.path === '/reports' }">
-            Reports
-          </router-link>
-        </nav>
-        <LanguageSwitcher />
-        <ProfileMenu
-          @show-profile-details="showProfileDetails = true"
-          @show-tasks="showTasks = true"
-        />
-      </div>
-    </header>
-    <FilterBar />
-    <main class="main-content">
-      <router-view />
-    </main>
+  <div class="app-shell">
+    <Sidebar
+      @show-profile-details="showProfileDetails = true"
+      @show-tasks="showTasks = true"
+    />
 
+    <!-- Backdrop for the mobile drawer (rendered in App.vue, NOT inside Sidebar) -->
+    <div
+      v-if="isDrawerOpen"
+      class="sidebar-backdrop"
+      @click="closeDrawer"
+      aria-hidden="true"
+    ></div>
+
+    <div class="content">
+      <header class="topbar">
+        <!-- Hamburger only renders on mobile (CSS-controlled) -->
+        <button
+          class="hamburger"
+          @click="openDrawer"
+          :aria-label="t('nav.expand')"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+        </button>
+
+        <h1 class="topbar-title">{{ pageTitle }}</h1>
+
+        <FilterBar class="topbar-filters" />
+
+        <LanguageSwitcher />
+      </header>
+
+      <main class="main">
+        <router-view />
+      </main>
+    </div>
+
+    <!-- Existing modals — keep intact -->
     <ProfileDetailsModal
       :is-open="showProfileDetails"
       @close="showProfileDetails = false"
     />
-
     <TasksModal
       :is-open="showTasks"
       :tasks="tasks"
@@ -56,11 +54,13 @@
 
 <script>
 import { ref, onMounted, computed } from 'vue'
+import { useRoute } from 'vue-router'
 import { api } from './api'
 import { useAuth } from './composables/useAuth'
 import { useI18n } from './composables/useI18n'
+import { useSidebar } from './composables/useSidebar'
+import Sidebar from './components/Sidebar.vue'
 import FilterBar from './components/FilterBar.vue'
-import ProfileMenu from './components/ProfileMenu.vue'
 import ProfileDetailsModal from './components/ProfileDetailsModal.vue'
 import TasksModal from './components/TasksModal.vue'
 import LanguageSwitcher from './components/LanguageSwitcher.vue'
@@ -68,8 +68,8 @@ import LanguageSwitcher from './components/LanguageSwitcher.vue'
 export default {
   name: 'App',
   components: {
+    Sidebar,
     FilterBar,
-    ProfileMenu,
     ProfileDetailsModal,
     TasksModal,
     LanguageSwitcher
@@ -77,6 +77,22 @@ export default {
   setup() {
     const { currentUser } = useAuth()
     const { t } = useI18n()
+    const route = useRoute()
+    const { isDrawerOpen, openDrawer, closeDrawer } = useSidebar()
+
+    const pageTitle = computed(() => {
+      const map = {
+        '/':          t('nav.overview'),
+        '/inventory': t('nav.inventory'),
+        '/orders':    t('nav.orders'),
+        '/backlog':   t('nav.backlog'),
+        '/demand':    t('nav.demandForecast'),
+        '/spending':  t('nav.finance'),
+        '/reports':   t('nav.reports')
+      }
+      return map[route.path] || t('nav.companyName')
+    })
+
     const showProfileDetails = ref(false)
     const showTasks = ref(false)
     const apiTasks = ref([])
@@ -150,6 +166,10 @@ export default {
 
     return {
       t,
+      isDrawerOpen,
+      openDrawer,
+      closeDrawer,
+      pageTitle,
       showProfileDetails,
       showTasks,
       tasks,
@@ -162,325 +182,290 @@ export default {
 </script>
 
 <style>
-* {
+/*
+ * App.vue global styles — NOT scoped on purpose.
+ * The seven views and the modal components rely on these utility classes
+ * (.card, .stat-card, .badge, table, etc.). Removing the scope attribute is
+ * deliberate; do NOT add it.
+ *
+ * Every color and radius value is sourced from tokens.css. There should be
+ * zero hex colors in this block.
+ */
+
+* { box-sizing: border-box; }
+
+html, body {
   margin: 0;
   padding: 0;
-  box-sizing: border-box;
-}
-
-body {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-  background: #f8fafc;
-  color: #1e293b;
+  font-family: var(--font-sans);
+  color: var(--color-text-primary);
+  background: var(--color-bg-app);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-.app {
+#app, .app-shell {
+  min-height: 100vh;
+  background: var(--color-bg-app);
+}
+
+/* ============== Layout shell ============== */
+.content {
+  margin-left: var(--sidebar-w-expanded);
+  transition: margin-left var(--transition-base);
+  min-height: 100vh;
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
+}
+@media (max-width: 1023.98px) and (min-width: 768px) {
+  .content { margin-left: var(--sidebar-w-rail); }
+}
+@media (max-width: 767.98px) {
+  .content { margin-left: 0; }
 }
 
-.top-nav {
-  background: #ffffff;
-  border-bottom: 1px solid #e2e8f0;
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
+/* ============== Topbar ============== */
+.topbar {
   position: sticky;
   top: 0;
-  z-index: 100;
-}
-
-.nav-container {
-  max-width: 1600px;
-  margin: 0 auto;
+  z-index: var(--z-topbar);
+  height: var(--topbar-h);
   display: flex;
   align-items: center;
-  padding: 0 2rem;
-  height: 70px;
+  gap: var(--space-4);
+  padding: 0 var(--space-6);
+  background: var(--color-bg-surface);
+  border-bottom: 1px solid var(--color-border);
 }
-
-.nav-container > .nav-tabs {
-  margin-left: auto;
-  margin-right: 1rem;
+.topbar-title {
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+  margin: 0;
+  color: var(--color-text-primary);
+  white-space: nowrap;
 }
-
-.nav-container > .language-switcher {
-  margin-right: 1rem;
-}
-
-.logo {
-  display: flex;
-  align-items: baseline;
-  gap: 0.75rem;
-}
-
-.logo h1 {
-  font-size: 1.375rem;
-  font-weight: 700;
-  color: #0f172a;
-  letter-spacing: -0.025em;
-}
-
-.subtitle {
-  font-size: 0.813rem;
-  color: #64748b;
-  font-weight: 400;
-  padding-left: 0.75rem;
-  border-left: 1px solid #e2e8f0;
-}
-
-.nav-tabs {
-  display: flex;
-  gap: 0.25rem;
-}
-
-.nav-tabs a {
-  padding: 0.625rem 1.25rem;
-  color: #64748b;
-  text-decoration: none;
-  font-weight: 500;
-  font-size: 0.938rem;
-  border-radius: 6px;
-  transition: all 0.2s ease;
-  position: relative;
-}
-
-.nav-tabs a:hover {
-  color: #0f172a;
-  background: #f1f5f9;
-}
-
-.nav-tabs a.active {
-  color: #2563eb;
-  background: #eff6ff;
-}
-
-.nav-tabs a.active::after {
-  content: '';
-  position: absolute;
-  bottom: -1px;
-  left: 0;
-  right: 0;
-  height: 2px;
-  background: #2563eb;
-}
-
-.main-content {
+.topbar-filters {
   flex: 1;
-  max-width: 1600px;
+  min-width: 0;
+}
+.hamburger {
+  display: none;
+  width: 36px;
+  height: 36px;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color var(--transition-fast);
+}
+.hamburger:hover { background: var(--color-bg-subtle); }
+@media (max-width: 767.98px) {
+  .hamburger { display: inline-flex; }
+}
+
+/* ============== Main content ============== */
+.main {
+  max-width: var(--content-max);
   width: 100%;
   margin: 0 auto;
-  padding: 1.5rem 2rem;
+  padding: var(--space-6) var(--space-8);
+  flex: 1;
 }
 
+/* ============== Mobile drawer backdrop ============== */
+.sidebar-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  z-index: var(--z-backdrop);
+  cursor: pointer;
+  animation: backdrop-fade-in var(--transition-base) ease-out;
+}
+@keyframes backdrop-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@media (min-width: 768px) {
+  .sidebar-backdrop { display: none; }
+}
+
+/* ============== Page header (used inside views) ============== */
 .page-header {
-  margin-bottom: 1.5rem;
+  margin-bottom: var(--space-6);
 }
-
 .page-header h2 {
-  font-size: 1.875rem;
+  font-size: var(--font-size-2xl);
   font-weight: 700;
-  color: #0f172a;
-  margin-bottom: 0.375rem;
-  letter-spacing: -0.025em;
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-primary);
+  letter-spacing: -0.01em;
 }
-
 .page-header p {
-  color: #64748b;
-  font-size: 0.938rem;
+  color: var(--color-text-secondary);
+  margin: 0;
 }
 
+/* ============== Cards / stats ============== */
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 1.25rem;
-  margin-bottom: 1.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
 }
-
-.stat-card {
-  background: white;
-  padding: 1.25rem;
-  border-radius: 10px;
-  border: 1px solid #e2e8f0;
-  transition: all 0.2s ease;
+.stat-card, .card {
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
-
-.stat-card:hover {
-  border-color: #cbd5e1;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+.stat-card:hover, .card:hover {
+  border-color: var(--color-border-strong);
+  box-shadow: var(--shadow-sm);
 }
-
-.stat-label {
-  color: #64748b;
-  font-size: 0.875rem;
-  font-weight: 600;
+.stat-card .label, .card .label {
+  font-size: var(--font-size-xs);
   text-transform: uppercase;
-  letter-spacing: 0.5px;
-  margin-bottom: 0.625rem;
+  letter-spacing: 0.08em;
+  color: var(--color-text-muted);
+  font-weight: 600;
+  margin-bottom: var(--space-1);
 }
-
-.stat-value {
-  font-size: 2.25rem;
+.stat-card .value {
+  font-size: var(--font-size-3xl);
   font-weight: 700;
-  color: #0f172a;
-  letter-spacing: -0.025em;
+  color: var(--color-text-primary);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
 }
-
-.stat-card.warning .stat-value {
-  color: #ea580c;
-}
-
-.stat-card.success .stat-value {
-  color: #059669;
-}
-
-.stat-card.danger .stat-value {
-  color: #dc2626;
-}
-
-.stat-card.info .stat-value {
-  color: #2563eb;
-}
-
-.card {
-  background: white;
-  border-radius: 10px;
-  padding: 1.25rem;
-  border: 1px solid #e2e8f0;
-  margin-bottom: 1.25rem;
-}
-
 .card-header {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  margin-bottom: 1rem;
-  padding-bottom: 0.875rem;
-  border-bottom: 1px solid #e2e8f0;
+  justify-content: space-between;
+  margin-bottom: var(--space-4);
 }
-
 .card-title {
-  font-size: 1.125rem;
-  font-weight: 700;
-  color: #0f172a;
-  letter-spacing: -0.025em;
+  font-size: var(--font-size-md);
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin: 0;
 }
 
+/* ============== Tables ============== */
 .table-container {
-  overflow-x: auto;
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
 }
-
 table {
   width: 100%;
   border-collapse: collapse;
 }
-
-thead {
-  background: #f8fafc;
-  border-top: 1px solid #e2e8f0;
-  border-bottom: 1px solid #e2e8f0;
-}
-
-th {
+th, td {
+  padding: var(--space-3) var(--space-4);
   text-align: left;
-  padding: 0.5rem 0.75rem;
+  font-size: var(--font-size-base);
+  border-bottom: 1px solid var(--color-border);
+}
+th {
+  background: var(--color-bg-subtle);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
   font-weight: 600;
-  color: #475569;
-  font-size: 0.75rem;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
 }
+tbody tr:hover { background: var(--color-bg-subtle); }
+tbody tr:last-child td { border-bottom: 0; }
 
-td {
-  padding: 0.5rem 0.75rem;
-  border-top: 1px solid #f1f5f9;
-  color: #334155;
-  font-size: 0.875rem;
-}
-
-tbody tr {
-  transition: background-color 0.15s ease;
-}
-
-tbody tr:hover {
-  background: #f8fafc;
-}
-
+/* ============== Badges ============== */
 .badge {
   display: inline-block;
-  padding: 0.313rem 0.75rem;
-  border-radius: 6px;
-  font-size: 0.75rem;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-xs);
   font-weight: 600;
+  line-height: 1.4;
+}
+.badge.success { background: var(--color-success-bg); color: var(--color-success-fg); }
+.badge.warning { background: var(--color-warning-bg); color: var(--color-warning-fg); }
+.badge.danger  { background: var(--color-danger-bg);  color: var(--color-danger-fg); }
+.badge.info    { background: var(--color-info-bg);    color: var(--color-info-fg); }
+
+/* Backward-compat: flat stat classes used by view templates */
+.stat-label {
+  font-size: var(--font-size-xs);
   text-transform: uppercase;
-  letter-spacing: 0.025em;
+  letter-spacing: 0.08em;
+  color: var(--color-text-muted);
+  font-weight: 600;
+  margin-bottom: var(--space-1);
+}
+.stat-value {
+  font-size: var(--font-size-3xl);
+  font-weight: 700;
+  color: var(--color-text-primary);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
 }
 
-.badge.success {
-  background: #d1fae5;
-  color: #065f46;
-}
+/* Stat-card status modifiers — tint the value color */
+.stat-card.warning .stat-value { color: var(--color-warning-fg); }
+.stat-card.success .stat-value { color: var(--color-success-fg); }
+.stat-card.danger  .stat-value { color: var(--color-danger-fg); }
+.stat-card.info    .stat-value { color: var(--color-info-fg); }
 
-.badge.warning {
-  background: #fed7aa;
-  color: #92400e;
-}
+/* Badge priority aliases (high → danger, medium → warning, low → info) */
+.badge.high   { background: var(--color-danger-bg);  color: var(--color-danger-fg); }
+.badge.medium { background: var(--color-warning-bg); color: var(--color-warning-fg); }
+.badge.low    { background: var(--color-info-bg);    color: var(--color-info-fg); }
 
-.badge.danger {
-  background: #fecaca;
-  color: #991b1b;
-}
+/* Badge trend aliases (increasing → success, decreasing → danger, stable → accent) */
+.badge.increasing { background: var(--color-success-bg); color: var(--color-success-fg); }
+.badge.decreasing { background: var(--color-danger-bg);  color: var(--color-danger-fg); }
+.badge.stable     { background: var(--color-accent-bg);  color: var(--color-accent-fg); }
 
-.badge.info {
-  background: #dbeafe;
-  color: #1e40af;
-}
-
-.badge.increasing {
-  background: #d1fae5;
-  color: #065f46;
-}
-
-.badge.decreasing {
-  background: #fecaca;
-  color: #991b1b;
-}
-
-.badge.stable {
-  background: #e0e7ff;
-  color: #3730a3;
-}
-
-.badge.high {
-  background: #fecaca;
-  color: #991b1b;
-}
-
-.badge.medium {
-  background: #fed7aa;
-  color: #92400e;
-}
-
-.badge.low {
-  background: #dbeafe;
-  color: #1e40af;
-}
-
-.loading {
+/* ============== Loading / error states ============== */
+.loading, .error {
+  padding: var(--space-6);
   text-align: center;
-  padding: 3rem;
-  color: #64748b;
-  font-size: 0.938rem;
+  border-radius: var(--radius-md);
+}
+.loading { color: var(--color-text-muted); }
+.error {
+  color: var(--color-danger-fg);
+  background: var(--color-danger-bg);
 }
 
-.error {
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  color: #991b1b;
-  padding: 1rem;
-  border-radius: 8px;
-  margin: 1rem 0;
-  font-size: 0.938rem;
+/* ============== Buttons (utility) ============== */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
+  font-family: inherit;
+  font-size: var(--font-size-base);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+.btn:hover { background: var(--color-bg-subtle); border-color: var(--color-border-strong); }
+.btn-primary {
+  background: var(--color-accent-solid);
+  border-color: var(--color-accent-solid);
+  color: var(--color-text-inverse);
+}
+.btn-primary:hover {
+  background: var(--color-accent-fg-hover);
+  border-color: var(--color-accent-fg-hover);
 }
 </style>
